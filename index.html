@@ -473,7 +473,8 @@ const BASE_BANDWIDTH_COST = 0.08;
 const BASE_STORAGE_COST = 0.09;
 
 const BASE_BACKUP_COST = 20;
-const MAX_STORAGE = 4000;
+// Largest storage per type (HDD, SSD, NVMe), matching the Storage Type options.
+const STORAGE_MAX = [4000, 2000, 1000];
 const CONTROL_PANEL_COST = 2.5;
 
 const ids = {
@@ -526,9 +527,7 @@ function readInt(el, fallback, min, max) {
 
 function updateStorageMax() {
   const type = parseInt(ids.storageType.value, 10);
-  let max = 4000;
-  if (type === 1) max = 2000;
-  if (type === 2) max = 1000;
+  const max = STORAGE_MAX[type] ?? STORAGE_MAX[0];
   ids.storage.max = max;
   ids.storage.value = readInt(ids.storage, 8, 8, max);
 }
@@ -605,16 +604,12 @@ function calculate(normalize = true) {
   let cores = readInt(ids.cores, 1, 1, 16);
   let ram = readInt(ids.ram, 2, 2, 48);
   let storageType = parseInt(ids.storageType.value, 10);
-  let storage = readInt(ids.storage, 8, 8, 4000);
+  let storage = readInt(ids.storage, 8, 8, STORAGE_MAX[storageType] ?? STORAGE_MAX[0]);
   let bandwidth = readInt(ids.bandwidth, 10, 10, 500);
   let backupOption = parseInt(ids.backup.value, 10);
   let backupCount = readInt(ids.backupCount, 1, 1, 14);
   let profitMarginPct = readInt(ids.profitMargin, 25, 0, 100);
   let annualDiscountPct = readInt(ids.annualDiscount, 10, 0, 30);
-
-  if (storageType === 0) storage = clamp(storage, 8, 4000);
-  if (storageType === 1) storage = clamp(storage, 8, 2000);
-  if (storageType === 2) storage = clamp(storage, 8, 1000);
 
   if (normalize) {
     ids.cores.value = cores;
