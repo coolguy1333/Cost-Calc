@@ -472,8 +472,13 @@ const BASE_RAM_COST = 2.5;
 const BASE_BANDWIDTH_COST = 0.08;
 const BASE_STORAGE_COST = 0.09;
 
+// Each retained backup is a full copy of the storage, billed per TB per month and scaled by how
+// often backups run (index = Backup Frequency option: None, Monthly, Biweekly, Weekly, Daily,
+// Hourly, Every 30 min).
 const BASE_BACKUP_COST = 20;
-const MAX_STORAGE = 4000;
+const BACKUP_FREQUENCY_MULTIPLIER = [0, 1, 1.1, 1.25, 1.5, 2, 2.5];
+// Largest storage per type (HDD, SSD, NVMe), matching the Storage Type options.
+const STORAGE_MAX = [4000, 2000, 1000];
 const CONTROL_PANEL_COST = 2.5;
 
 const ids = {
@@ -506,9 +511,13 @@ const ids = {
   details: document.getElementById('details')
 };
 
-function money(n) {
-  // Round off floating-point noise (e.g. 0.45 stored as 0.44999...) before rounding down to the cent.
-  return '$' + (Math.floor(Math.round(n * 1e6) / 1e4) / 100).toFixed(2);
+// Whole cents, rounded down. Rounds off floating-point noise first (0.45 stored as 0.44999...).
+function toCents(n) {
+  return Math.floor(Math.round(n * 1e6) / 1e4);
+}
+
+function money(cents) {
+  return '$' + (cents / 100).toFixed(2);
 }
 
 function clamp(n, min, max) {
@@ -526,9 +535,7 @@ function readInt(el, fallback, min, max) {
 
 function updateStorageMax() {
   const type = parseInt(ids.storageType.value, 10);
-  let max = 4000;
-  if (type === 1) max = 2000;
-  if (type === 2) max = 1000;
+  const max = STORAGE_MAX[type] ?? STORAGE_MAX[0];
   ids.storage.max = max;
   ids.storage.value = readInt(ids.storage, 8, 8, max);
 }
@@ -605,16 +612,12 @@ function calculate(normalize = true) {
   let cores = readInt(ids.cores, 1, 1, 16);
   let ram = readInt(ids.ram, 2, 2, 48);
   let storageType = parseInt(ids.storageType.value, 10);
-  let storage = readInt(ids.storage, 8, 8, 4000);
+  let storage = readInt(ids.storage, 8, 8, STORAGE_MAX[storageType] ?? STORAGE_MAX[0]);
   let bandwidth = readInt(ids.bandwidth, 10, 10, 500);
   let backupOption = parseInt(ids.backup.value, 10);
   let backupCount = readInt(ids.backupCount, 1, 1, 14);
   let profitMarginPct = readInt(ids.profitMargin, 25, 0, 100);
   let annualDiscountPct = readInt(ids.annualDiscount, 10, 0, 30);
-
-  if (storageType === 0) storage = clamp(storage, 8, 4000);
-  if (storageType === 1) storage = clamp(storage, 8, 2000);
-  if (storageType === 2) storage = clamp(storage, 8, 1000);
 
   if (normalize) {
     ids.cores.value = cores;
@@ -637,24 +640,24 @@ function calculate(normalize = true) {
   const bandwidthCost = bandwidth * BASE_BANDWIDTH_COST;
   const panelCost = ids.monitoringPanel.checked ? CONTROL_PANEL_COST : 0;
 
-  let backupCost = 0;
-  if (backupOption !== 0) {
-    const storageTB = storage / 1000;
-    let increment = BASE_BACKUP_COST * storageTB;
-    for (let i = 1; i <= backupCount; i++) {
-      backupCost += increment;
-      if (i < 4) {
-        increment *= 2.05;
-      } else {
-        increment *= 2.015;
-      }
-    }
-  }
+  const storageTB = storage / 1000;
+  const frequencyMultiplier = BACKUP_FREQUENCY_MULTIPLIER[backupOption] ?? 0;
+  const backupCost = BASE_BACKUP_COST * storageTB * backupCount * frequencyMultiplier;
 
-  const rawMonthly = baseCost + cpuCost + ramCost + storageCost + bandwidthCost + backupCost + panelCost;
-  const marginAmount = rawMonthly * (profitMarginPct / 100);
+  // Work in whole cents so the line items add up to the raw cost, and raw + margin = final.
+  const lines = {
+    base: toCents(baseCost),
+    cpu: toCents(cpuCost),
+    ram: toCents(ramCost),
+    storage: toCents(storageCost),
+    bandwidth: toCents(bandwidthCost),
+    backup: toCents(backupCost),
+    panel: toCents(panelCost)
+  };
+  const rawMonthly = Object.values(lines).reduce((sum, c) => sum + c, 0);
+  const marginAmount = toCents(rawMonthly * profitMarginPct / 10000);
   const finalMonthly = rawMonthly + marginAmount;
-  const annualPrice = finalMonthly * 12 * (1 - annualDiscountPct / 100);
+  const annualPrice = toCents(finalMonthly * 12 * (100 - annualDiscountPct) / 10000);
 
   const storageName = storageType === 0 ? 'HDD' : storageType === 1 ? 'SSD' : 'NVMe';
   const backupNames = ['None', 'Monthly', 'Biweekly', 'Weekly', 'Daily', 'Hourly', 'Every 30 min'];
@@ -663,19 +666,19 @@ function calculate(normalize = true) {
   ids.monthlyBase.textContent = 'Base cost before margin: ' + money(rawMonthly) + '/mo';
   ids.annualPrice.textContent = money(annualPrice) + '/year with annual billing';
 
-  ids.liBase.textContent = money(baseCost);
-  ids.liCpu.textContent = money(cpuCost);
-  ids.liRam.textContent = money(ramCost);
-  ids.liStorage.textContent = money(storageCost);
-  ids.liBandwidth.textContent = money(bandwidthCost);
-  ids.liBackup.textContent = money(backupCost);
-  ids.liPanel.textContent = money(panelCost);
+  ids.liBase.textContent = money(lines.base);
+  ids.liCpu.textContent = money(lines.cpu);
+  ids.liRam.textContent = money(lines.ram);
+  ids.liStorage.textContent = money(lines.storage);
+  ids.liBandwidth.textContent = money(lines.bandwidth);
+  ids.liBackup.textContent = money(lines.backup);
+  ids.liPanel.textContent = money(lines.panel);
   ids.liRaw.textContent = money(rawMonthly);
   ids.liMargin.textContent = money(marginAmount);
   ids.liFinal.textContent = money(finalMonthly);
 
   ids.summaryBadges.innerHTML = `
-    <div class="badge">${cores} cores</div>
+    <div class="badge">${cores} ${cores === 1 ? 'core' : 'cores'}</div>
     <div class="badge">${ram} GB RAM</div>
     <div class="badge">${storage} GB ${storageName}</div>
     <div class="badge">${bandwidth}/${upload} Mbps</div>
