@@ -507,13 +507,22 @@ function clamp(n, min, max) {
   return Math.min(Math.max(n, min), max);
 }
 
+// Whole number from an input, clamped to [min, max]. Empty or invalid input gives the fallback.
+// Number() (not parseInt) so "1e3" reads as 1000, not 1; decimals are truncated as before.
+function readInt(el, fallback, min, max) {
+  const raw = String(el.value).trim();
+  const n = Number(raw);
+  if (raw === '' || Number.isNaN(n)) return fallback;
+  return clamp(Math.trunc(n), min, max);
+}
+
 function updateStorageMax() {
   const type = parseInt(ids.storageType.value, 10);
   let max = 4000;
   if (type === 1) max = 2000;
   if (type === 2) max = 1000;
   ids.storage.max = max;
-  ids.storage.value = clamp(parseInt(ids.storage.value || '8', 10), 8, max);
+  ids.storage.value = readInt(ids.storage, 8, 8, max);
 }
 
 function applyPreset(name) {
@@ -582,26 +591,30 @@ function resetCalculator() {
   calculate();
 }
 
-function calculate() {
-  let cores = clamp(parseInt(ids.cores.value || '1', 10), 1, 16);
-  let ram = clamp(parseInt(ids.ram.value || '2', 10), 2, 48);
+// normalize = false while the user is still typing, so a partly typed value isn't replaced
+// (typing "16" in RAM used to turn "1" into the minimum 2, giving "26").
+function calculate(normalize = true) {
+  let cores = readInt(ids.cores, 1, 1, 16);
+  let ram = readInt(ids.ram, 2, 2, 48);
   let storageType = parseInt(ids.storageType.value, 10);
-  let storage = parseInt(ids.storage.value || '8', 10);
-  let bandwidth = clamp(parseInt(ids.bandwidth.value || '10', 10), 10, 500);
+  let storage = readInt(ids.storage, 8, 8, 4000);
+  let bandwidth = readInt(ids.bandwidth, 10, 10, 500);
   let backupOption = parseInt(ids.backup.value, 10);
-  let backupCount = clamp(parseInt(ids.backupCount.value || '1', 10), 1, 14);
-  let profitMarginPct = clamp(parseInt(ids.profitMargin.value || '25', 10), 0, 100);
-  let annualDiscountPct = clamp(parseInt(ids.annualDiscount.value || '10', 10), 0, 30);
+  let backupCount = readInt(ids.backupCount, 1, 1, 14);
+  let profitMarginPct = readInt(ids.profitMargin, 25, 0, 100);
+  let annualDiscountPct = readInt(ids.annualDiscount, 10, 0, 30);
 
   if (storageType === 0) storage = clamp(storage, 8, 4000);
   if (storageType === 1) storage = clamp(storage, 8, 2000);
   if (storageType === 2) storage = clamp(storage, 8, 1000);
 
-  ids.cores.value = cores;
-  ids.ram.value = ram;
-  ids.storage.value = storage;
-  ids.bandwidth.value = bandwidth;
-  ids.backupCount.value = backupCount;
+  if (normalize) {
+    ids.cores.value = cores;
+    ids.ram.value = ram;
+    ids.storage.value = storage;
+    ids.bandwidth.value = bandwidth;
+    ids.backupCount.value = backupCount;
+  }
 
   const upload = Math.floor(bandwidth / 2);
 
@@ -693,8 +706,8 @@ ids.annualDiscount.addEventListener('input', () => {
   ids.backupCount,
   ids.monitoringPanel
 ].forEach(el => {
-  el.addEventListener('input', calculate);
-  el.addEventListener('change', calculate);
+  el.addEventListener('input', () => calculate(false));
+  el.addEventListener('change', () => calculate());
 });
 
 updateStorageMax();
