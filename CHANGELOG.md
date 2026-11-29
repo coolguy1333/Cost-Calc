@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/coolguy1333/Cost-Calc/compare/v1.0.1...v1.1.0) (2026-11-29)
+
+
+### Features
+
+* price backups by frequency and make totals add up ([2e29227](https://github.com/coolguy1333/Cost-Calc/commit/2e2922716e1dcabf702591dca89431a83317a0ff))
+* price backups by frequency and retained copies ([3082c2a](https://github.com/coolguy1333/Cost-Calc/commit/3082c2aa11f5cb3828d61efa3bbb4d3223b25c13))
+
+
+### Bug Fixes
+
+* make the line items add up to the totals ([31f29dc](https://github.com/coolguy1333/Cost-Calc/commit/31f29dc049287e3604b9ae4b314b06fa5c099dd8))
+* say 1 core instead of 1 cores ([7dad53e](https://github.com/coolguy1333/Cost-Calc/commit/7dad53e8eeee99cbb5121cb241e8bd7601e334df))
+
 ## [1.0.1](https://github.com/coolguy1333/Cost-Calc/compare/v1.0.0...v1.0.1) (2026-11-29)
 
 
