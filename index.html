@@ -678,7 +678,7 @@ function calculate(normalize = true) {
   ids.liFinal.textContent = money(finalMonthly);
 
   ids.summaryBadges.innerHTML = `
-    <div class="badge">${cores} cores</div>
+    <div class="badge">${cores} ${cores === 1 ? 'core' : 'cores'}</div>
     <div class="badge">${ram} GB RAM</div>
     <div class="badge">${storage} GB ${storageName}</div>
     <div class="badge">${bandwidth}/${upload} Mbps</div>
