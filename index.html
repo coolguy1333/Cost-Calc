@@ -511,9 +511,13 @@ const ids = {
   details: document.getElementById('details')
 };
 
-function money(n) {
-  // Round off floating-point noise (e.g. 0.45 stored as 0.44999...) before rounding down to the cent.
-  return '$' + (Math.floor(Math.round(n * 1e6) / 1e4) / 100).toFixed(2);
+// Whole cents, rounded down. Rounds off floating-point noise first (0.45 stored as 0.44999...).
+function toCents(n) {
+  return Math.floor(Math.round(n * 1e6) / 1e4);
+}
+
+function money(cents) {
+  return '$' + (cents / 100).toFixed(2);
 }
 
 function clamp(n, min, max) {
@@ -640,10 +644,20 @@ function calculate(normalize = true) {
   const frequencyMultiplier = BACKUP_FREQUENCY_MULTIPLIER[backupOption] ?? 0;
   const backupCost = BASE_BACKUP_COST * storageTB * backupCount * frequencyMultiplier;
 
-  const rawMonthly = baseCost + cpuCost + ramCost + storageCost + bandwidthCost + backupCost + panelCost;
-  const marginAmount = rawMonthly * (profitMarginPct / 100);
+  // Work in whole cents so the line items add up to the raw cost, and raw + margin = final.
+  const lines = {
+    base: toCents(baseCost),
+    cpu: toCents(cpuCost),
+    ram: toCents(ramCost),
+    storage: toCents(storageCost),
+    bandwidth: toCents(bandwidthCost),
+    backup: toCents(backupCost),
+    panel: toCents(panelCost)
+  };
+  const rawMonthly = Object.values(lines).reduce((sum, c) => sum + c, 0);
+  const marginAmount = toCents(rawMonthly * profitMarginPct / 10000);
   const finalMonthly = rawMonthly + marginAmount;
-  const annualPrice = finalMonthly * 12 * (1 - annualDiscountPct / 100);
+  const annualPrice = toCents(finalMonthly * 12 * (100 - annualDiscountPct) / 10000);
 
   const storageName = storageType === 0 ? 'HDD' : storageType === 1 ? 'SSD' : 'NVMe';
   const backupNames = ['None', 'Monthly', 'Biweekly', 'Weekly', 'Daily', 'Hourly', 'Every 30 min'];
@@ -652,13 +666,13 @@ function calculate(normalize = true) {
   ids.monthlyBase.textContent = 'Base cost before margin: ' + money(rawMonthly) + '/mo';
   ids.annualPrice.textContent = money(annualPrice) + '/year with annual billing';
 
-  ids.liBase.textContent = money(baseCost);
-  ids.liCpu.textContent = money(cpuCost);
-  ids.liRam.textContent = money(ramCost);
-  ids.liStorage.textContent = money(storageCost);
-  ids.liBandwidth.textContent = money(bandwidthCost);
-  ids.liBackup.textContent = money(backupCost);
-  ids.liPanel.textContent = money(panelCost);
+  ids.liBase.textContent = money(lines.base);
+  ids.liCpu.textContent = money(lines.cpu);
+  ids.liRam.textContent = money(lines.ram);
+  ids.liStorage.textContent = money(lines.storage);
+  ids.liBandwidth.textContent = money(lines.bandwidth);
+  ids.liBackup.textContent = money(lines.backup);
+  ids.liPanel.textContent = money(lines.panel);
   ids.liRaw.textContent = money(rawMonthly);
   ids.liMargin.textContent = money(marginAmount);
   ids.liFinal.textContent = money(finalMonthly);
