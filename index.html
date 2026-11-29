@@ -472,7 +472,11 @@ const BASE_RAM_COST = 2.5;
 const BASE_BANDWIDTH_COST = 0.08;
 const BASE_STORAGE_COST = 0.09;
 
+// Each retained backup is a full copy of the storage, billed per TB per month and scaled by how
+// often backups run (index = Backup Frequency option: None, Monthly, Biweekly, Weekly, Daily,
+// Hourly, Every 30 min).
 const BASE_BACKUP_COST = 20;
+const BACKUP_FREQUENCY_MULTIPLIER = [0, 1, 1.1, 1.25, 1.5, 2, 2.5];
 // Largest storage per type (HDD, SSD, NVMe), matching the Storage Type options.
 const STORAGE_MAX = [4000, 2000, 1000];
 const CONTROL_PANEL_COST = 2.5;
@@ -632,19 +636,9 @@ function calculate(normalize = true) {
   const bandwidthCost = bandwidth * BASE_BANDWIDTH_COST;
   const panelCost = ids.monitoringPanel.checked ? CONTROL_PANEL_COST : 0;
 
-  let backupCost = 0;
-  if (backupOption !== 0) {
-    const storageTB = storage / 1000;
-    let increment = BASE_BACKUP_COST * storageTB;
-    for (let i = 1; i <= backupCount; i++) {
-      backupCost += increment;
-      if (i < 4) {
-        increment *= 2.05;
-      } else {
-        increment *= 2.015;
-      }
-    }
-  }
+  const storageTB = storage / 1000;
+  const frequencyMultiplier = BACKUP_FREQUENCY_MULTIPLIER[backupOption] ?? 0;
+  const backupCost = BASE_BACKUP_COST * storageTB * backupCount * frequencyMultiplier;
 
   const rawMonthly = baseCost + cpuCost + ramCost + storageCost + bandwidthCost + backupCost + panelCost;
   const marginAmount = rawMonthly * (profitMarginPct / 100);
