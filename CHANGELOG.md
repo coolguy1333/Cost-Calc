@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/coolguy1333/Cost-Calc/compare/v1.1.0...v1.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* round prices to the nearest cent and harden workflows ([1ab8e2b](https://github.com/coolguy1333/Cost-Calc/commit/1ab8e2b37fd36884b7a41a0723f648612438da6f))
+* round prices to the nearest cent instead of down ([5254f39](https://github.com/coolguy1333/Cost-Calc/commit/5254f3985f7604d22a474e1968fd1695cdadf522))
+
 ## [1.1.0](https://github.com/coolguy1333/Cost-Calc/compare/v1.0.1...v1.1.0) (2026-11-29)
 
 
