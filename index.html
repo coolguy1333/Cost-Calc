@@ -511,9 +511,10 @@ const ids = {
   details: document.getElementById('details')
 };
 
-// Whole cents, rounded down. Rounds off floating-point noise first (0.45 stored as 0.44999...).
+// Whole cents, rounded to the nearest cent (half a cent rounds up). Rounds off floating-point noise
+// first (0.445 stored as 0.44499... still rounds up to 45 cents).
 function toCents(n) {
-  return Math.floor(Math.round(n * 1e6) / 1e4);
+  return Math.round(Math.round(n * 1e6) / 1e4);
 }
 
 function money(cents) {
