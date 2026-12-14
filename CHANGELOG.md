@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2](https://github.com/coolguy1333/Cost-Calc/compare/v1.1.1...v1.1.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* replace personal email with routing address ([f0f92e1](https://github.com/coolguy1333/Cost-Calc/commit/f0f92e1ef3064d267413bff2671cf97ff3249bc4))
+* replace personal email with routing address ([77caaa6](https://github.com/coolguy1333/Cost-Calc/commit/77caaa60c28eac07b19ce9dc66370a4780a6b5f8))
+
 ## [1.1.1](https://github.com/coolguy1333/Cost-Calc/compare/v1.1.0...v1.1.1) (2026-12-05)
 
 
