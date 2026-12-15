@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.3](https://github.com/coolguy1333/Cost-Calc/compare/v1.1.2...v1.1.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* remove owner-specific setup details ([701d839](https://github.com/coolguy1333/Cost-Calc/commit/701d839275fd3a1f9c77d5468cdc522c5a9868f3))
+* remove owner-specific setup details ([001351a](https://github.com/coolguy1333/Cost-Calc/commit/001351aba8a5be4b38f87b35b0b6e2ee12f5aa43))
+
 ## [1.1.2](https://github.com/coolguy1333/Cost-Calc/compare/v1.1.1...v1.1.2) (2026-12-14)
 
 
